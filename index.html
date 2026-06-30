@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dino Runner - Mejorado</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(135deg, #eef6ff, #d4e6ff);
+    text-align: center;
+    user-select: none;
+    min-height: 100vh;
+    padding: 20px;
+    color: #333;
+  }
+  
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  
+  h1 {
+    font-size: 2.8rem;
+    color: #2c5282;
+    margin: 10px 0;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    background: white;
+    padding: 15px 25px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  
+  .stats {
+    display: flex;
+    gap: 25px;
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+  
+  .stat {
+    background: #f0f8ff;
+    padding: 8px 15px;
+    border-radius: 10px;
+    border-left: 4px solid #4299e1;
+  }
+  
+  .controls {
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  
+  button {
+    padding: 12px 25px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  
+  #startBtn {
+    background: #48bb78;
+    color: white;
+  }
+  
+  #startBtn:hover {
+    background: #38a169;
+    transform: translateY(-2px);
+  }
+  
+  #jumpBtn {
+    background: #4299e1;
+    color: white;
+  }
+  
+  #jumpBtn:hover {
+    background: #3182ce;
+    transform: translateY(-2px);
+  }
+  
+  #restartBtn {
+    background: #ed8936;
+    color: white;
+  }
+  
+  #restartBtn:hover {
+    background: #dd6b20;
+    transform: translateY(-2px);
+  }
+  
+  canvas {
+    background: linear-gradient(to bottom, #87CEEB, #cceeff);
+    display: block;
+    margin: 20px auto;
+    border-radius: 15px;
+    border: 4px solid #2d3748;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+  
+  .instructions {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 25px;
+    text-align: left;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  }
+  
+  .instructions h3 {
+    color: #2c5282;
+    margin-top: 0;
+  }
+  
+  .instructions ul {
+    padding-left: 20px;
+  }
+  
+  .instructions li {
+    margin-bottom: 8px;
+  }
+  
+  .game-status {
+    font-size: 1.3rem;
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 10px;
+    margin: 10px 0;
+  }
+  
+  .ready {
+    background: #c6f6d5;
+    color: #22543d;
+  }
+  
+  .playing {
+    background: #bee3f8;
+    color: #2a4365;
+  }
+  
+  .game-over {
+    background: #fed7d7;
+    color: #742a2a;
+  }
+  
+  .dino-animation {
+    display: inline-block;
+    animation: dino-bounce 2s infinite;
+  }
+  
+  @keyframes dino-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  
+  @media (max-width: 768px) {
+    .game-header {
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    canvas {
+      width: 95%;
+      height: auto;
+    }
+    
+    h1 {
+      font-size: 2rem;
+    }
+    
+    .stats {
+      gap: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1><span class="dino-animation">🦖</span> Dino Runner <span class="dino-animation">🦖</span></h1>
+    
+    <div class="game-header">
+      <div class="stats">
+        <div class="stat" id="score">Puntaje: 0</div>
+        <div class="stat" id="highScore">Récord: 0</div>
+        <div class="stat" id="speed">Velocidad: 3.5</div>
+        <div class="stat" id="jumps">Saltos: 2/2</div>
+      </div>
+      
+      <div id="gameStatus" class="game-status ready">LISTO - Haz click para comenzar</div>
+    </div>
+    
+    <canvas id="game" width="900" height="400"></canvas>
+    
+    <div class="controls">
+      <button id="startBtn">Comenzar Juego</button>
+      <button id="jumpBtn">Saltar (Espacio)</button>
+      <button id="restartBtn">Reiniciar (R)</button>
+    </div>
+    
+    <div class="instructions">
+      <h3>🎮 Cómo Jugar</h3>
+      <ul>
+        <li><strong>Click en el juego</strong> o presiona <strong>Espacio</strong> para saltar</li>
+        <li><strong>Doble salto</strong> disponible (máximo 2 saltos en el aire)</li>
+        <li>Presiona <strong>R</strong> para reiniciar el juego</li>
+        <li>Esquiva los obstáculos verdes para sumar puntos</li>
+        <li>La velocidad aumenta gradualmente</li>
+        <li>Cada 100 puntos obtendrás un sonido especial</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Sonidos -->
+  <audio id="jumpSound" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg" preload="auto"></audio>
+  <audio id="overSound" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg" preload="auto"></audio>
+  <audio id="pointSound" src="https://actions.google.com/sounds/v1/cartoon/pop.ogg" preload="auto"></audio>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    
+    // Elementos de UI
+    const scoreDisplay = document.getElementById("score");
+    const highScoreDisplay = document.getElementById("highScore");
+    const speedDisplay = document.getElementById("speed");
+    const jumpsDisplay = document.getElementById("jumps");
+    const gameStatusDisplay = document.getElementById("gameStatus");
+    const startBtn = document.getElementById("startBtn");
+    const jumpBtn = document.getElementById("jumpBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    // Sonidos
+    const jumpSound = document.getElementById("jumpSound");
+    const overSound = document.getElementById("overSound");
+    const pointSound = document.getElementById("pointSound");
+
+    // Variables del juego
+    let gameRunning = false;
+    let gameOver = false;
+    let score = 0;
+    let highScore = localStorage.getItem('dinoRunnerHighScore') || 0;
+    let speed = 3.5;
+    const speedIncrement = 0.0003;
+    let lastPointSound = 0;
+    
+    // Cargar récord
+    highScoreDisplay.textContent = `Récord: ${Math.floor(highScore)}`;
+
+    // Elementos del juego
+    const groundY = 330;
+    let obstacles = [];
+    let clouds = [];
+    let dustParticles = [];
+    const minObstacleSpacing = 200;
+    
+    // Crear nubes iniciales
+    for (let i = 0; i < 5; i++) {
+      clouds.push({
+        x: Math.random() * canvas.width,
+        y: 50 + Math.random() * 100,
+        size: 20 + Math.random() * 30,
+        speed: 0.5 + Math.random() * 0.5
+      });
+    }
+
+    // Dinosaurio
+    const dino = {
+      x: 80,
+      y: 0,
+      w: 60,
+      h: 60,
+      vy: 0,
+      jumpPower: 14,
+      gravity: 0.75,
+      ground: true,
+      jumpCount: 0,
+      maxJumps: 2,
+      // Animación
+      frame: 0,
+      frameCount: 0,
+      isRunning: false
+    };
+
+    // ----- DIBUJO DEL DINOSAURIO CON CANVAS (sin imágenes) -----
+    function drawDino() {
+      const { x, y, w, h } = dino;
+      const isMoving = gameRunning && dino.ground;
+      const legOffset = isMoving ? (dino.frame === 0 ? 0 : 4) : 0; // movimiento de patas
+
+      // Sombra
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ctx.beginPath();
+      ctx.ellipse(x + w/2, y + h + 5, w/2.5, 8, 0, 0, Math.PI*2);
+      ctx.fill();
+
+      // Cuerpo principal (verde oscuro)
+      const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
+      bodyGrad.addColorStop(0, "#4CAF50");
+      bodyGrad.addColorStop(1, "#2E7D32");
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(x + 5, y + 10, w - 10, h - 20, 10);
+      ctx.fill();
+
+      // Vientre (más claro)
+      ctx.fillStyle = "#81C784";
+      ctx.beginPath();
+      ctx.roundRect(x + 10, y + 20, w - 20, h - 35, 8);
+      ctx.fill();
+
+      // Cabeza
+      ctx.fillStyle = "#388E3C";
+      ctx.beginPath();
+      ctx.ellipse(x + w - 5, y + 18, 22, 20, 0, 0, Math.PI*2);
+      ctx.fill();
+      
+      // Ojo (blanco)
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.ellipse(x + w - 10, y + 14, 8, 9, 0, 0, Math.PI*2);
+      ctx.fill();
+      // Pupila
+      ctx.fillStyle = "#1a1a2c";
+      ctx.beginPath();
+      ctx.arc(x + w - 8, y + 16, 4, 0, Math.PI*2);
+      ctx.fill();
+      // Reflejo
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.arc(x + w - 6, y + 14, 1.5, 0, Math.PI*2);
+      ctx.fill();
+
+      // Boca (sonrisa)
+      ctx.strokeStyle = "#1a1a2c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x + w - 8, y + 24, 8, 0.1*Math.PI, 0.9*Math.PI);
+      ctx.stroke();
+
+      // Brazo delantero
+      ctx.fillStyle = "#388E3C";
+      ctx.beginPath();
+      ctx.roundRect(x + 12, y + 15, 6, 18, 3);
+      ctx.fill();
+      // Brazo trasero (más atrás)
+      ctx.beginPath();
+      ctx.roundRect(x + w - 20, y + 18, 6, 15, 3);
+      ctx.fill();
+
+      // Patas (con animación)
+      ctx.fillStyle = "#2E7D32";
+      // Pata delantera
+      ctx.fillRect(x + 12, y + h - 12 - legOffset, 8, 12 + legOffset);
+      // Pata trasera
+      ctx.fillRect(x + w - 20, y + h - 12 + legOffset, 8, 12 - legOffset);
+      
+      // Pie (detalle)
+      ctx.fillStyle = "#1B5E20";
+      ctx.fillRect(x + 10, y + h - 2, 12, 4);
+      ctx.fillRect(x + w - 22, y + h - 2, 12, 4);
+
+      // Cola
+      ctx.fillStyle = "#388E3C";
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 30);
+      ctx.quadraticCurveTo(x - 12, y + 20, x - 6, y + 10);
+      ctx.quadraticCurveTo(x - 2, y + 18, x + 5, y + 25);
+      ctx.fill();
+
+      // Dientes (pequeños)
+      ctx.fillStyle = "white";
+      ctx.fillRect(x + w - 16, y + 26, 3, 4);
+      ctx.fillRect(x + w - 10, y + 27, 3, 4);
+
+      // si está en el aire, añadir efecto de velocidad
+      if (!dino.ground) {
+        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(x + w/2 + i*10, y - 10);
+          ctx.lineTo(x + w/2 + i*10 + 15, y - 25);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Helper para roundRect
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      if (r > w/2) r = w/2;
+      if (r > h/2) r = h/2;
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      return this;
+    };
+
+    // Funciones de dibujo (nubes, suelo, obstáculos, etc.)
+    function drawClouds() {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      clouds.forEach(cloud => {
+        ctx.beginPath();
+        ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI * 2);
+        ctx.arc(cloud.x + cloud.size * 0.5, cloud.y - cloud.size * 0.3, cloud.size * 0.7, 0, Math.PI * 2);
+        ctx.arc(cloud.x + cloud.size, cloud.y, cloud.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawGround() {
+      // Suelo principal
+      ctx.fillStyle = "#777";
+      ctx.fillRect(0, groundY, canvas.width, 5);
+      
+      // Detalles del suelo
+      ctx.fillStyle = "#666";
+      for (let i = 0; i < canvas.width; i += 40) {
+        ctx.fillRect(i, groundY, 20, 3);
+      }
+    }
+
+    function drawObstacles() {
+      obstacles.forEach((o, index) => {
+        // Color diferente para cada obstáculo
+        const hue = 120 + (index % 3) * 10;
+        ctx.fillStyle = `hsl(${hue}, 70%, 40%)`;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        
+        // Detalle superior
+        ctx.fillStyle = `hsl(${hue}, 70%, 60%)`;
+        ctx.fillRect(o.x + 2, o.y, o.w - 4, 5);
+        
+        // Sombra
+        ctx.fillStyle = `rgba(0, 0, 0, 0.2)`;
+        ctx.fillRect(o.x, o.y + o.h, o.w, 3);
+      });
+    }
+
+    function drawDust() {
+      dustParticles.forEach((p, i) => {
+        ctx.fillStyle = `rgba(168, 123, 77, ${p.opacity})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Actualizar partícula
+        p.x += p.vx;
+        p.y += p.vy;
+        p.size *= 0.95;
+        p.opacity *= 0.95;
+        
+        // Eliminar partículas muy pequeñas
+        if (p.size < 0.5) {
+          dustParticles.splice(i, 1);
+        }
+      });
+    }
+
+    function drawGameOver() {
+      // Fondo semitransparente
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Texto de Game Over
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 48px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("¡Game Over!", canvas.width / 2, canvas.height / 2 - 40);
+      
+      ctx.font = "36px Arial";
+      ctx.fillText(`Puntaje: ${Math.floor(score)}`, canvas.width / 2, canvas.height / 2 + 10);
+      
+      if (score > highScore) {
+        ctx.fillStyle = "#F6E05E";
+        ctx.font = "bold 28px Arial";
+        ctx.fillText("¡NUEVO RÉCORD!", canvas.width / 2, canvas.height / 2 + 50);
+      }
+      
+      ctx.fillStyle = "#CBD5E0";
+      ctx.font = "22px Arial";
+      ctx.fillText("Haz click o presiona R para reiniciar", canvas.width / 2, canvas.height / 2 + 100);
+    }
+
+    function createDust() {
+      for (let i = 0; i < 8; i++) {
+        dustParticles.push({
+          x: dino.x + dino.w/2,
+          y: groundY - 5,
+          size: 3 + Math.random() * 4,
+          vx: -2 + Math.random() * 4,
+          vy: -1 - Math.random() * 3,
+          opacity: 0.7 + Math.random() * 0.3
+        });
+      }
+    }
+
+    // Funciones del juego
+    function resetGame() {
+      obstacles = [];
+      score = 0;
+      speed = 3.5;
+      dino.y = groundY - dino.h;
+      dino.vy = 0;
+      dino.ground = true;
+      dino.jumpCount = 0;
+      dino.frame = 0;
+      dino.frameCount = 0;
+      gameOver = false;
+      gameRunning = false;
+      lastPointSound = 0;
+      dustParticles = [];
+      
+      updateUI();
+      updateStatus("ready");
+      clearCanvas();
+      drawDino();
+      drawGround();
+      drawClouds();
+    }
+
+    function startGame() {
+      if (!gameRunning && !gameOver) {
+        gameRunning = true;
+        updateStatus("playing");
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function restartGame() {
+      resetGame();
+      gameRunning = true;
+      updateStatus("playing");
+      requestAnimationFrame(gameLoop);
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function update() {
+      // Actualizar posición del dinosaurio
+      dino.y += dino.vy;
+      dino.vy += dino.gravity;
+      
+      // Actualizar animación del dinosaurio
+      if (gameRunning && dino.ground) {
+        dino.frameCount++;
+        if (dino.frameCount > 8) {
+          dino.frame = (dino.frame + 1) % 2;
+          dino.frameCount = 0;
+        }
+      }
+      
+      // Reiniciar contador de saltos al tocar suelo
+      if (dino.y >= groundY - dino.h) {
+        dino.y = groundY - dino.h;
+        dino.ground = true;
+        dino.vy = 0;
+        if (dino.jumpCount > 0) {
+          createDust();
+        }
+        dino.jumpCount = 0;
+      } else {
+        dino.ground = false;
+      }
+      
+      // Actualizar nubes
+      clouds.forEach(cloud => {
+        cloud.x -= cloud.speed * 0.5;
+        if (cloud.x < -cloud.size * 2) {
+          cloud.x = canvas.width + cloud.size;
+          cloud.y = 50 + Math.random() * 100;
+        }
+      });
+      
+      // Generar obstáculos
+      if (gameRunning) {
+        let lastObstacle = obstacles.length > 0 ? obstacles[obstacles.length - 1] : null;
+        if (Math.random() < 0.012) {
+          if (!lastObstacle || lastObstacle.x + lastObstacle.w + minObstacleSpacing < canvas.width) {
+            obstacles.push({
+              x: canvas.width,
+              y: groundY - (30 + Math.random() * 30),
+              w: 15 + Math.random() * 25,
+              h: 30 + Math.random() * 30
+            });
+          }
+        }
+      }
+      
+      // Mover obstáculos
+      obstacles.forEach((o) => (o.x -= speed));
+      obstacles = obstacles.filter((o) => o.x + o.w > 0);
+      
+      // Detectar colisiones
+      for (let o of obstacles) {
+        if (
+          dino.x < o.x + o.w &&
+          dino.x + dino.w > o.x &&
+          dino.y < o.y + o.h &&
+          dino.y + dino.h > o.y
+        ) {
+          gameRunning = false;
+          gameOver = true;
+          updateStatus("gameOver");
+          
+          // Actualizar récord si es necesario
+          if (score > highScore) {
+            highScore = score;
+            localStorage.setItem('dinoRunnerHighScore', Math.floor(highScore));
+            highScoreDisplay.textContent = `Récord: ${Math.floor(highScore)}`;
+          }
+          
+          overSound.currentTime = 0;
+          overSound.play();
+          break;
+        }
+      }
+      
+      // Actualizar puntaje y velocidad
+      if (gameRunning) {
+        score += 0.05;
+        speed += speedIncrement;
+      }
+      
+      // Sonido cada 100 puntos
+      if (Math.floor(score) % 100 === 0 && Math.floor(score) !== lastPointSound && score > 0) {
+        lastPointSound = Math.floor(score);
+        pointSound.currentTime = 0;
+        pointSound.play();
+      }
+      
+      updateUI();
+    }
+
+    function updateUI() {
+      scoreDisplay.textContent = `Puntaje: ${Math.floor(score)}`;
+      speedDisplay.textContent = `Velocidad: ${speed.toFixed(1)}`;
+      jumpsDisplay.textContent = `Saltos: ${dino.maxJumps - dino.jumpCount}/${dino.maxJumps}`;
+    }
+
+    function updateStatus(status) {
+      gameStatusDisplay.className = "game-status " + status;
+      
+      switch(status) {
+        case "ready":
+          gameStatusDisplay.textContent = "LISTO - Haz click para comenzar";
+          break;
+        case "playing":
+          gameStatusDisplay.textContent = "¡JUGANDO! - Esquiva los obstáculos";
+          break;
+        case "gameOver":
+          gameStatusDisplay.textContent = "GAME OVER - Presiona R para reiniciar";
+          break;
+      }
+    }
+
+    function draw() {
+      clearCanvas();
+      drawClouds();
+      drawGround();
+      drawDust();
+      drawObstacles();
+      drawDino();
+      
+      // Indicador de proximidad de obstáculos
+      const closestObstacle = obstacles.find(o => o.x > dino.x);
+      if (closestObstacle && gameRunning) {
+        const distance = closestObstacle.x - (dino.x + dino.w);
+        if (distance < 150) {
+          ctx.fillStyle = `rgba(245, 101, 101, ${0.3 + 0.4 * (1 - distance/150)})`;
+          ctx.fillRect(closestObstacle.x, closestObstacle.y, closestObstacle.w, closestObstacle.h);
+        }
+      }
+      
+      if (gameOver) {
+        drawGameOver();
+      }
+    }
+
+    function gameLoop() {
+      if (!gameRunning) return;
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Event Listeners
+    canvas.addEventListener("click", () => {
+      if (!gameRunning && !gameOver) {
+        startGame();
+      } else if (gameRunning) {
+        handleJump();
+      } else if (gameOver) {
+        restartGame();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && gameRunning) {
+        handleJump();
+        e.preventDefault();
+      } else if (e.code === "KeyR") {
+        restartGame();
+      } else if (e.code === "Enter" && !gameRunning && !gameOver) {
+        startGame();
+      }
+    });
+
+    startBtn.addEventListener("click", startGame);
+    jumpBtn.addEventListener("click", handleJump);
+    restartBtn.addEventListener("click", restartGame);
+
+    function handleJump() {
+      if (gameRunning && dino.jumpCount < dino.maxJumps) {
+        dino.vy = -dino.jumpPower;
+        dino.jumpCount++;
+        jumpSound.currentTime = 0;
+        jumpSound.play();
+        updateUI();
+        
+        // Crear partículas de polvo al saltar desde el suelo
+        if (dino.jumpCount === 1) {
+          createDust();
+        }
+      }
+    }
+
+    // Inicializar el juego
+    resetGame();
+    
+    // Dibujar pantalla inicial
+    draw();
+  })();
+  </script>
+</body>
+</html>
